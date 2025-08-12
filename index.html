@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Kreisdiagramme – feste Brüche & interaktiver Bruch</title>
+<style>
+  :root{
+    --orange:#ff8a00;
+    --green:#00a000;
+    --red:#d00000;
+    --fg:#1f2937;
+    --bg:#f7f7fb;
+    --card:#ffffff;
+    --stroke:#c8c8d0;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    color:var(--fg);
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:24px;
+  }
+  h1{
+    margin-bottom:24px;
+    text-align:center;
+    font-size:1.6rem;
+  }
+  .frac-inline{
+    display:inline-block;
+    text-align:center;
+  }
+  .frac-inline sup{
+    display:block;
+    font-size:0.7em;
+    line-height:1;
+  }
+  .frac-inline hr{
+    margin:0;
+    border:none;
+    border-top:2px solid #000;
+    width:100%;
+  }
+  .frac-inline sub{
+    display:block;
+    font-size:0.7em;
+    line-height:1;
+  }
+  .wrap{
+    width: min(1100px, 100%);
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: minmax(0, auto);
+    gap:24px;
+  }
+  .card{
+    background:var(--card);
+    border:1px solid #ececf3;
+    border-radius:18px;
+    padding:20px;
+    box-shadow: 0 6px 20px rgba(20,20,40,0.06);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .pie-box{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:8px;
+  }
+  .span-frac{
+    display:inline-block;
+    text-align:center;
+    margin-top:8px;
+  }
+  .span-frac sup{
+    display:block;
+    font-size:0.8em;
+    line-height:1;
+  }
+  .span-frac hr{
+    margin:0;
+    border:none;
+    border-top:2px solid #000;
+    width:100%;
+  }
+  .span-frac sub{
+    display:block;
+    font-size:0.8em;
+    line-height:1;
+  }
+  /* Untere Zeile zentriert über beide Spalten */
+  .bottom{
+    grid-column: 1 / -1;
+    display:grid;
+    grid-template-columns: 1fr minmax(280px, 380px) 1fr;
+    align-items:center;
+  }
+  .controls{
+    background:var(--card);
+    border:1px solid #ececf3;
+    border-radius:16px;
+    padding:14px;
+    display:flex;
+    gap:12px;
+    align-items:end;
+    justify-content:center;
+    box-shadow: 0 6px 20px rgba(20,20,40,0.06);
+  }
+  label{display:block; font-size:.9rem; color:#444; margin-bottom:6px}
+  input[type="number"]{
+    width:110px;
+    padding:10px 12px;
+    border:1px solid var(--stroke);
+    border-radius:12px;
+    font-size:1rem;
+  }
+  .error{
+    grid-column: 1 / -1;
+    text-align:center;
+    color:#b00020;
+    min-height:1.2em;
+    font-size:.95rem;
+    margin-top:6px;
+  }
+  .grow{
+    display:flex; align-items:center; justify-content:center;
+  }
+  @media (max-width: 800px){
+    .wrap{grid-template-columns: 1fr}
+    .bottom{grid-template-columns: 1fr}
+    .controls{justify-content:stretch; flex-wrap:wrap}
+  }
+</style>
+</head>
+<body>
+  <h1>Finde Brüche, die zwischen 
+    <span class="frac-inline"><sup>1</sup><hr><sub>3</sub></span> 
+    und 
+    <span class="frac-inline"><sup>1</sup><hr><sub>2</sub></span> 
+    liegen!
+  </h1>
+  <main class="wrap">
+    <!-- Links: 1/3 (getauscht) -->
+    <section class="card">
+      <div class="pie-box">
+        <svg id="pie-left" viewBox="0 0 220 220" width="260" height="260" aria-label="Kreisdiagramm 1/3"></svg>
+      </div>
+      <span class="span-frac"><sup>1</sup><hr><sub>3</sub></span>
+    </section>
+
+    <!-- Rechts: 1/2 (getauscht) -->
+    <section class="card">
+      <div class="pie-box">
+        <svg id="pie-right" viewBox="0 0 220 220" width="260" height="260" aria-label="Kreisdiagramm 1/2"></svg>
+      </div>
+      <span class="span-frac"><sup>1</sup><hr><sub>2</sub></span>
+    </section>
+
+    <!-- Unten Mitte: interaktiv -->
+    <section class="bottom">
+      <div class="grow"></div>
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="pie-box">
+            <svg id="pie-custom" viewBox="0 0 220 220" width="260" height="260" aria-label="Kreisdiagramm frei wählbar"></svg>
+          </div>
+          <div id="fracLabel" class="span-frac"></div>
+        </div>
+
+        <div class="controls" role="group" aria-label="Eingaben für Zähler und Nenner">
+          <div>
+            <label for="num">Zähler</label>
+            <input id="num" type="number" min="0" value="1" />
+          </div>
+          <div>
+            <label for="den">Nenner</label>
+            <input id="den" type="number" min="1" value="4" />
+          </div>
+          <button id="btnFit" type="button" style="padding:10px 14px; border:1px solid var(--stroke); border-radius:12px; background:#fff; cursor:pointer;">
+            Anpassen (0 ≤ Zähler ≤ Nenner)
+          </button>
+        </div>
+        <div id="err" class="error" aria-live="polite"></div>
+      </div>
+      <div class="grow"></div>
+    </section>
+  </main>
+
+<script>
+function polarToCartesian(cx, cy, r, angleRad){
+  return { x: cx + r * Math.cos(angleRad), y: cy + r * Math.sin(angleRad) };
+}
+
+function arcPath(cx, cy, r, startAngle, endAngle){
+  const p1 = polarToCartesian(cx, cy, r, startAngle);
+  const p2 = polarToCartesian(cx, cy, r, endAngle);
+  const largeArc = (endAngle - startAngle) % (2*Math.PI) > Math.PI ? 1 : 0;
+  return `M ${cx} ${cy} L ${p1.x} ${p1.y} A ${r} ${r} 0 ${largeArc} 1 ${p2.x} ${p2.y} Z`;
+}
+
+function drawPie(svg, num, den, color){
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+  const cx = 110, cy = 110, r = 100;
+  const stroke = '#c8c8d0';
+
+  den = Math.max(1, Math.floor(den));
+  num = Math.max(0, Math.min(Math.floor(num), den));
+
+  const full = 2 * Math.PI;
+  const start0 = -Math.PI/2;
+  for (let i = 0; i < den; i++){
+    const a1 = start0 + (i    ) * (full/den);
+    const a2 = start0 + (i + 1) * (full/den);
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", arcPath(cx, cy, r, a1, a2));
+    path.setAttribute("fill", i < num ? color : "#fff");
+    path.setAttribute("stroke", stroke);
+    path.setAttribute("stroke-width", "1");
+    svg.appendChild(path);
+  }
+
+  const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  circle.setAttribute("cx", cx);
+  circle.setAttribute("cy", cy);
+  circle.setAttribute("r", r + 0.5);
+  circle.setAttribute("fill", "none");
+  circle.setAttribute("stroke", stroke);
+  circle.setAttribute("stroke-width", "1.5");
+  svg.appendChild(circle);
+}
+
+function setFracLabel(el, num, den){
+  el.innerHTML = `<sup>${num}</sup><hr><sub>${den}</sub>`;
+}
+
+const left = document.getElementById('pie-left');
+const right = document.getElementById('pie-right');
+drawPie(left, 1, 3, "var(--orange)");
+drawPie(right, 1, 2, "var(--orange)");
+
+const custom = document.getElementById('pie-custom');
+const numInput = document.getElementById('num');
+const denInput = document.getElementById('den');
+const label = document.getElementById('fracLabel');
+const err = document.getElementById('err');
+const btnFit = document.getElementById('btnFit');
+
+function update(){
+  const denRaw = Number(denInput.value);
+  const numRaw = Number(numInput.value);
+
+  if (!Number.isFinite(denRaw) || !Number.isFinite(numRaw)){
+    err.textContent = "Bitte gültige Zahlen eingeben.";
+    return;
+  }
+  if (denRaw < 1){
+    err.textContent = "Der Nenner muss mindestens 1 sein.";
+    return;
+  }
+  if (numRaw < 0){
+    err.textContent = "Der Zähler darf nicht negativ sein.";
+    return;
+  }
+
+  let color = "var(--red)";
+  const value = numRaw / denRaw;
+  if (value > 1/3 && value < 1/2){
+    color = "var(--green)";
+  }
+
+  setFracLabel(label, numRaw, denRaw);
+  drawPie(custom, numRaw, denRaw, color);
+
+  if (numRaw > denRaw){
+    err.textContent = "Hinweis: Zähler ist größer als der Nenner – unechter Bruch.";
+  } else {
+    err.textContent = "";
+  }
+}
+
+numInput.addEventListener('input', update);
+denInput.addEventListener('input', update);
+
+btnFit.addEventListener('click', () => {
+  let n = Math.max(0, Math.floor(Number(numInput.value) || 0));
+  let d = Math.max(1, Math.floor(Number(denInput.value) || 1));
+  if (n > d) n = d;
+  numInput.value = String(n);
+  denInput.value = String(d);
+  err.textContent = "";
+  update();
+});
+
+update();
+</script>
+</body>
+</html>
